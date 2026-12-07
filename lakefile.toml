@@ -1,0 +1,8 @@
+name = "kernelFast"
+defaultTargets = ["KernelFast", "KernelFastTest"]
+
+[[lean_lib]]
+name = "KernelFast"
+
+[[lean_lib]]
+name = "KernelFastTest"
