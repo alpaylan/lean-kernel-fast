@@ -1,2 +1,3 @@
 import KernelFastTest.Axioms
 import KernelFastTest.Examples
+import KernelFastTest.ProofAxioms

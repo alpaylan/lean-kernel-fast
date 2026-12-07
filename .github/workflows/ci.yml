@@ -10,3 +10,21 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build-args: "--wfail"
+  # Replay every declaration through Lean's kernel and the independent checkers bundled with
+  # Lean (lean4lean, nanoda, ...), inside `lake check`'s sandbox, and reject non-standard axioms.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces, which bwrap needs
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: lake check --paranoid
+        run: lake check --paranoid
