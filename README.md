@@ -15,10 +15,18 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
 
 ## Soundness
 
-- **No new trust.** Every `kernel_fast` equation is a theorem. A test checks that each of the 53
-  depends only on `propext`, `Classical.choice` and `Quot.sound`. `decide_fast` produces an
+- **No new trust.** Every `kernel_fast` equation is a theorem. `decide_fast` produces an
   ordinary proof term, the rewrite followed by `decide`, and the kernel checks all of it. There is
-  no `native_decide` and no `Lean.ofReduceBool`.
+  no `native_decide`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
+- **Checked three ways in CI.**
+  - `KernelFastTest.Axioms` checks that each of the 53 equations depends only on `propext`,
+    `Classical.choice` and `Quot.sound`.
+  - `KernelFastTest.ProofAxioms` does the same for every proof `decide_fast` produces in the
+    tests.
+  - `lake check --paranoid` exports the whole project and replays every declaration in a sandbox.
+    It uses Lean's default and paranoid kernels and four independent kernels: lean4lean, nanoda,
+    con-leche and con-ron. All six accept, and the axiom audit reports only the three standard
+    axioms.
 - **Opt-in.** The equations are in their own `kernel_fast` simp set, not in `@[simp]`. Importing
   the package does not change what `simp`, `decide` or `rfl` do. Only goals that call
   `decide_fast` are affected.
