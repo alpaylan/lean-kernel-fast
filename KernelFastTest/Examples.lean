@@ -29,8 +29,8 @@ theorem ex14 : (Array.range 300).reverse.reverse = Array.range 300 := by decide_
 theorem q1 : (Array.range 500).contains 499 = true := by decide_fast
 theorem q2 : (Array.range 500).idxOf 250 = 250 := by decide_fast
 theorem q3 : (Array.range 500).count 7 = 1 := by decide_fast
-theorem q4 : (Array.range 100).foldl (· + ·) 0 = 4950 := by decide_fast
-theorem q5 : (Array.range 300).all (· < 300) = true := by decide_fast
+theorem q4 : (Array.range 500).sum = 124750 := by decide_fast
+theorem q5 : ((Array.range 500).erase 7).size = 499 := by decide_fast
 theorem q6 : #[5, 3, 9, 1].max? = some 9 := by decide_fast
 theorem q7 : (Array.range 400).find? (· > 398) = some 399 := by decide_fast
 theorem q8 : ¬ ((Array.range 500).contains 500 = true) := by decide_fast

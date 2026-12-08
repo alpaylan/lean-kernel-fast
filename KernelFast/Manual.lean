@@ -42,3 +42,16 @@ lists instead. -/
   propext Array.toList_inj.symm
 
 end KernelFast
+
+namespace KernelFast
+
+/-! Function-form calls, rewritten to the notation the equations above are stated for. -/
+@[kernel_fast] theorem BitVec.pow_eq_hPow {w : Nat} (x : BitVec w) (n : Nat) : BitVec.pow x n = x ^ n := rfl
+@[kernel_fast] theorem UInt8.pow_eq_hPow (x : UInt8) (n : Nat) : UInt8.pow x n = x ^ n := rfl
+@[kernel_fast] theorem UInt16.pow_eq_hPow (x : UInt16) (n : Nat) : UInt16.pow x n = x ^ n := rfl
+@[kernel_fast] theorem UInt32.pow_eq_hPow (x : UInt32) (n : Nat) : UInt32.pow x n = x ^ n := rfl
+@[kernel_fast] theorem UInt64.pow_eq_hPow (x : UInt64) (n : Nat) : UInt64.pow x n = x ^ n := rfl
+@[kernel_fast] theorem Array.append_eq_hAppend {α : Type _} (a b : Array α) : Array.append a b = a ++ b := rfl
+@[kernel_fast] theorem String.append_eq_hAppend (s t : String) : String.append s t = s ++ t := rfl
+
+end KernelFast
