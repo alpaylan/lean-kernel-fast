@@ -41,7 +41,9 @@ theorem log2Search_eq (j : Nat) : ∀ n acc, n < 2 ^ 2 ^ j → log2Search j n ac
   | zero =>
     intro n acc h
     have : n = 0 ∨ n = 1 := by simp at h; omega
-    rcases this with rfl | rfl <;> simp [log2Search, Nat.log2_zero]
+    have h0 : Nat.log2 0 = 0 := by decide
+    have h1 : Nat.log2 1 = 0 := by decide
+    rcases this with rfl | rfl <;> simp [log2Search, h0, h1]
   | succ j ih =>
     intro n acc h
     simp only [log2Search, Nat.shiftRight_eq_div_pow]

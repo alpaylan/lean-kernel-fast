@@ -3,10 +3,25 @@ on:
   push:
   pull_request:
 jobs:
+  # Build and run the tests on every supported toolchain. The equations derived from core differ
+  # between versions; the tests and axiom checks must pass on each.
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain:
+          - v4.29.0
+          - v4.32.0
+          - v4.33.0
+          - v4.34.1
+          - v4.35.0
+          - v4.36.0
+          - v4.37.0-rc1
     steps:
       - uses: actions/checkout@v4
+      - name: Select toolchain
+        run: echo "leanprover/lean4:${{ matrix.toolchain }}" > lean-toolchain
       - uses: leanprover/lean-action@v1
         with:
           build-args: "--wfail"

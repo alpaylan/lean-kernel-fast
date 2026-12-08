@@ -19,7 +19,7 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
   ordinary proof term, the rewrite followed by `decide`, and the kernel checks all of it. There is
   no `native_decide`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
 - **Checked three ways in CI.**
-  - `KernelFastTest.Axioms` checks that each of the 160 equations depends only on `propext`,
+  - `KernelFastTest.Axioms` checks that each equation (161 on v4.37.0-rc1) depends only on `propext`,
     `Classical.choice` and `Quot.sound`.
   - `KernelFastTest.ProofAxioms` does the same for every proof `decide_fast` produces in the
     tests.
@@ -34,14 +34,43 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
   falls back to `decide +kernel` on the original goal. It can be slower on small goals, because it
   rewrites first, and slower when it falls back, because it tries twice.
 
-Tested with Lean v4.37.0-rc1. To use it, add the package as a dependency:
+CI builds and tests it on Lean v4.29.0, v4.32.0, v4.33.0, v4.34.1, v4.35.0, v4.36.0 and
+v4.37.0-rc1. The derived equations depend on the core library, so their number varies by
+version (124 on v4.29.0, 142 on v4.37.0-rc1). To use it, add the package as a dependency:
 
 ```toml
 [[require]]
 name = "kernelFast"
 git = "https://github.com/alpaylan/lean-kernel-fast"
-rev = "main"
+rev = "v0.1.0"
 ```
+
+## Example: the lean4#16865 lookup table
+
+lean4#16865 reports a table of 1,024 entries built with `Vector.ofFn`, where one kernel
+evaluation took about 16 s. The issue's reproductions, with and without `decide_fast`
+(`KernelFastTest/EdgeCases.lean`):
+
+```lean
+theorem viaArrayOfFn : (Array.ofFn (n := 1024) fun i => i.val).size = 1024 := by
+  decide_fast
+
+def table : Vector Nat 1024 := Vector.ofFn fun i => i.val * 3 % 1024
+theorem tableLookup : table[1000] = 952 := by
+  unfold table; decide_fast
+```
+
+| | `decide +kernel` | `decide_fast` |
+|---|---|---|
+| `viaArrayOfFn` | 24.2–25.9 s | 3.6–4.2 s |
+| `tableLookup` | 24.8–26.3 s | 3.1–7.5 s |
+
+These are `lake env lean` wall times for the whole file, three runs each, on a loaded laptop with
+Lean v4.37.0-rc1. A file that only imports `KernelFast` took 2.8–8.2 s.
+
+`decide_fast` only rewrites what is visible in the goal. A table defined with `def` has to be
+unfolded first (`unfold table`), or nothing is rewritten and `decide_fast` behaves like
+`decide +kernel`.
 
 ## Why the kernel is slow here
 
@@ -83,7 +112,8 @@ rev = "main"
   - `toLower`/`toUpper`, rewritten to `String.map`;
   - array equality, rewritten to list equality;
   - function-form calls (`UInt64.pow x n`, `BitVec.pow`, `Array.append`, `String.append`),
-    rewritten to the `^` and `++` forms the other equations are stated for.
+    rewritten to the `^` and `++` forms the other equations are stated for;
+  - `Vector.ofFn`, rewritten to the `Array.ofFn` it is built from.
 
 ## Limits
 
@@ -92,6 +122,9 @@ rev = "main"
   an `opaque` extern, for example `String.toNat?` and `Char.repr`.
 - `decide_fast` helps only callers that use it. Plain `decide` and `rfl` see the original
   definitions.
+- It rewrites only the goal as written. Definitions of your own are not unfolded.
+- Goals with free variables are not decided, with or without the rewrite
+  (`KernelFastTest/EdgeCases.lean`).
 
 ## Related work
 

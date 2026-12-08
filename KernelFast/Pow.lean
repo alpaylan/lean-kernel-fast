@@ -46,9 +46,16 @@ def powMod (m b e : Nat) : Nat := powModAux m (log2 e + 1) b e
 theorem powMod_eq (m b e : Nat) : powMod m b e = b ^ e % m :=
   powModAux_eq m _ b e (log2_eq e ▸ Nat.lt_log2_self)
 
+/-- Core has this as `BitVec.toNat_pow` only from v4.36.0 on. -/
+theorem toNat_pow {w : Nat} (x : BitVec w) (n : Nat) : (x ^ n).toNat = x.toNat ^ n % 2 ^ w := by
+  induction n with
+  | zero => simp [BitVec.pow_zero]
+  | succ n ih => rw [BitVec.pow_succ, BitVec.toNat_mul, ih, Nat.pow_succ, Nat.mod_mul_mod]
+
 @[kernel_fast] theorem BitVec.pow_fast {w : Nat} (x : BitVec w) (n : Nat) :
     x ^ n = BitVec.ofNat w (powMod (2 ^ w) x.toNat n) := by
   apply BitVec.eq_of_toNat_eq
+  rw [toNat_pow]
   simp [powMod_eq]
 
 @[kernel_fast] theorem UInt8.pow_fast (x : UInt8) (n : Nat) :

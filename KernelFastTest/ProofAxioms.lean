@@ -1,6 +1,7 @@
 import KernelFastTest.Examples
+import KernelFastTest.EdgeCases
 
-/-! The proofs `decide_fast` produced in `KernelFastTest.Examples` use only standard axioms: in
+/-! The proofs `decide_fast` produced in `KernelFastTest.Examples` and `KernelFastTest.EdgeCases` use only standard axioms: in
 particular no `sorryAx`, `Lean.ofReduceBool` or `Lean.trustCompiler`. -/
 
 open Lean Elab Command in

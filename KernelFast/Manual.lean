@@ -54,4 +54,8 @@ namespace KernelFast
 @[kernel_fast] theorem Array.append_eq_hAppend {α : Type _} (a b : Array α) : Array.append a b = a ++ b := rfl
 @[kernel_fast] theorem String.append_eq_hAppend (s t : String) : String.append s t = s ++ t := rfl
 
+/-- `Vector.ofFn` builds an `Array.ofFn`; exposing it lets the `Array.ofFn` equation fire. -/
+@[kernel_fast] theorem Vector.ofFn_eq_mk {α : Type _} {n : Nat} (f : Fin n → α) :
+    Vector.ofFn f = Vector.mk (Array.ofFn f) Array.size_ofFn := rfl
+
 end KernelFast
