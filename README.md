@@ -42,7 +42,7 @@ version (124 on v4.29.0, 142 on v4.37.0-rc1). To use it, add the package as a de
 [[require]]
 name = "kernelFast"
 git = "https://github.com/alpaylan/lean-kernel-fast"
-rev = "v0.1.0"
+rev = "v0.0.1"
 ```
 
 ## Example: the lean4#16865 lookup table
