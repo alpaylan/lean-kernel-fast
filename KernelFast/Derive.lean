@@ -38,8 +38,13 @@ inductive Model | array | string
 /-- `rhs` uses no `Array.*` or `String.*` function except `toList`, `size` and `length`. -/
 def listOnly (rhs : Expr) : Bool :=
   rhs.getUsedConstants.all fun c =>
-    !((`Array).isPrefixOf c || (`String).isPrefixOf c) ||
-      c ∈ [``Array, ``String, ``Array.toList, ``Array.size, ``String.toList, ``String.length]
+    c ∈ [``Array, ``String, ``Array.toList, ``Array.size, ``String.toList, ``String.length] ||
+      !((`Array).isPrefixOf c || (`String).isPrefixOf c || arrayOrStringInst c)
+where
+  /-- Instances such as `instAppendString`: `r ++ s` on strings is a string function too. -/
+  arrayOrStringInst (c : Name) : Bool :=
+    let n := match c with | .str _ s => s | _ => ""
+    n.startsWith "inst" && ((n.splitOn "String").length > 1 || (n.splitOn "Array").length > 1)
 
 /-- If `thm : ∀ xs, (F args).toList = rhs` qualifies, the derived statement and its proof. -/
 def derive? (thm : Name) (info : TheoremVal) : MetaM (Option (Expr × Expr)) := do

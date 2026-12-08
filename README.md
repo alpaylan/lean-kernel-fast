@@ -19,7 +19,7 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
   ordinary proof term, the rewrite followed by `decide`, and the kernel checks all of it. There is
   no `native_decide`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
 - **Checked three ways in CI.**
-  - `KernelFastTest.Axioms` checks that each of the 156 equations depends only on `propext`,
+  - `KernelFastTest.Axioms` checks that each of the 153 equations depends only on `propext`,
     `Classical.choice` and `Quot.sound`.
   - `KernelFastTest.ProofAxioms` does the same for every proof `decide_fast` produces in the
     tests.
@@ -64,7 +64,7 @@ rev = "main"
     list side. This covers queries and folds such as `contains`, `idxOf`, `count`, `foldl`,
     `all`, `any`, `find?`, `max?` and `sum`.
 
-  On Lean v4.37.0-rc1 that gives 145 equations, covering `map`, `filter`, `filterMap`, `flatMap`,
+  On Lean v4.37.0-rc1 that gives 142 equations, covering `map`, `filter`, `filterMap`, `flatMap`,
   `ofFn`, `range`, `reverse`, `++`, `push`, `pop`, `set!`, `extract`, `zip`, `zipWith`,
   `takeWhile`, `unzip`, string `map`, `join`, `intercalate`, the queries above, and others.
   Because the equations are derived, they follow the core library as it changes.
