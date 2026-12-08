@@ -12,8 +12,20 @@ the list. Each such lemma gives an equation the kernel can use instead:
 * `(F args).toList = rhs` for arrays gives `F args = rhs.toArray`, by `Array.toList_inj`.
 * `(F args).toList = rhs` for strings gives `F args = String.ofList rhs`, by `String.toList_injective`.
 
-`derive_kernel_fast` adds one such equation, with the `kernel_fast` attribute, for every
-unconditional lemma of this shape in the environment.
+The library also states many queries directly through lists, in either direction:
+`Array.contains_toList : xs.toList.contains a = xs.contains a`,
+`List.idxOf_toArray : l.toArray.idxOf a = l.idxOf a`. Each unconditional equation between an array
+or string function applied to variables (or to `l.toArray`, `String.ofList l`) and a list-only
+expression gives an equation oriented towards the list side.
+
+`derive_kernel_fast` adds one such equation, with the `kernel_fast` attribute, for every lemma of
+either shape in the environment.
+
+**Termination.** Every derived equation rewrites `F args`, with `F` an array or string function,
+to a list-only term built from `args`: one that uses no array or string function except `toList`,
+`size`, `length` and the types themselves, which are never rewritten. Ordering array and string
+functions above all other constants, each rewrite decreases the term in the recursive path
+ordering (even if an argument is copied), so rewriting with the set terminates.
 -/
 
 open Lean Meta Elab Command
@@ -66,15 +78,52 @@ def derive? (thm : Name) (info : TheoremVal) : MetaM (Option (Expr × Expr)) := 
     unless ← isDefEq (← inferType prf) stmt do return none
     return some (← mkForallFVars xs stmt, ← mkLambdaFVars xs prf)
 
+/-- Array and string functions that derived equations may rewrite: not the list views and sizes
+that list-only terms keep, nor positions, slices and propositions. -/
+def rewritable (f : Name) : Bool :=
+  ((`Array).isPrefixOf f || (`String).isPrefixOf f) &&
+  f ∉ [``Array, ``String, ``Array.toList, ``Array.size, ``String.toList, ``String.length] &&
+  !((`String.Pos).isPrefixOf f || (`String.Slice).isPrefixOf f || (`Array.Perm).isPrefixOf f)
+
+/-- An argument of the rewritten function: a variable, or an array or string built from one. -/
+def simpleArg (e : Expr) : Bool :=
+  e.isFVar || e.isSort ||
+  ((e.isAppOfArity ``List.toArray 2 || e.isAppOfArity ``String.ofList 1) && e.appArg!.isFVar)
+
+/-- If `thm : ∀ xs, a = b` with one side `F args` (`F` rewritable, simple arguments) and the other
+side list-only, the equation `F args = listSide` and its proof. -/
+def deriveQuery? (thm : Name) (info : TheoremVal) : MetaM (Option (Expr × Expr)) := do
+  if (thm.toString.splitOn "_simp_").length > 1 || (thm.toString.splitOn "_cbv_").length > 1 then
+    return none
+  let us := info.levelParams.map mkLevelParam
+  forallTelescopeReducing info.type fun xs body => do
+    for x in xs do
+      if ← isProp (← inferType x) then return none
+    let some (_, l, r) := body.eq? | return none
+    let h := mkAppN (mkConst thm us) xs
+    for (side, other, flip) in [(l, r, false), (r, l, true)] do
+      let side := side.cleanupAnnotations
+      let .const f _ := side.getAppFn | continue
+      unless rewritable f && side.getAppArgs.all simpleArg && listOnly other do continue
+      let stmt ← mkEq side other
+      let prf ← if flip then mkEqSymm h else pure h
+      unless ← isDefEq (← inferType prf) stmt do continue
+      return some (← mkForallFVars xs stmt, ← mkLambdaFVars xs prf)
+    return none
+
 /-- Add a `kernel_fast` equation for every qualifying list-model lemma (see the module docs). -/
 elab "derive_kernel_fast" : command => do
   let env ← getEnv
   let mut added : Nat := 0
   for (n, ci) in env.constants.toList do
     let .thmInfo info := ci | continue
-    unless (`Array).isPrefixOf n || (`String).isPrefixOf n do continue
+    unless (`Array).isPrefixOf n || (`String).isPrefixOf n || (`List).isPrefixOf n do continue
     if n.isInternalDetail then continue
-    let some (ty, prf) ← liftTermElabM (try derive? n info catch _ => pure none) | continue
+    let derived ← liftTermElabM (try derive? n info catch _ => pure none)
+    let derived ← match derived with
+      | some d => pure (some d)
+      | none => liftTermElabM (try deriveQuery? n info catch _ => pure none)
+    let some (ty, prf) := derived | continue
     let name := `KernelFast.Derived ++ n
     liftCoreM <| addDecl <| .thmDecl
       { name, levelParams := info.levelParams, type := ← liftTermElabM (instantiateMVars ty),

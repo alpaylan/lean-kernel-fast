@@ -25,6 +25,16 @@ theorem ex12 : (#[1, 2, 3].push 4).pop = #[1, 2, 3] := by decide_fast
 theorem ex13 : ¬ (#[1, 2, 3].reverse = #[1, 2, 3]) := by decide_fast
 theorem ex14 : (Array.range 300).reverse.reverse = Array.range 300 := by decide_fast
 
+-- queries over arrays, derived from the library's list lemmas
+theorem q1 : (Array.range 500).contains 499 = true := by decide_fast
+theorem q2 : (Array.range 500).idxOf 250 = 250 := by decide_fast
+theorem q3 : (Array.range 500).count 7 = 1 := by decide_fast
+theorem q4 : (Array.range 100).foldl (· + ·) 0 = 4950 := by decide_fast
+theorem q5 : (Array.range 300).all (· < 300) = true := by decide_fast
+theorem q6 : #[5, 3, 9, 1].max? = some 9 := by decide_fast
+theorem q7 : (Array.range 400).find? (· > 398) = some 399 := by decide_fast
+theorem q8 : ¬ ((Array.range 500).contains 500 = true) := by decide_fast
+
 -- byte arrays and strings
 theorem ex15 : (ByteArray.mk #[1, 2, 3]).toList = [1, 2, 3] := by decide_fast
 theorem ex16 : "HeLLo λ".toLower = "hello λ" := by decide_fast

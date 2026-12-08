@@ -19,7 +19,7 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
   ordinary proof term, the rewrite followed by `decide`, and the kernel checks all of it. There is
   no `native_decide`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
 - **Checked three ways in CI.**
-  - `KernelFastTest.Axioms` checks that each of the 53 equations depends only on `propext`,
+  - `KernelFastTest.Axioms` checks that each of the 156 equations depends only on `propext`,
     `Classical.choice` and `Quot.sound`.
   - `KernelFastTest.ProofAxioms` does the same for every proof `decide_fast` produces in the
     tests.
@@ -56,13 +56,17 @@ rev = "main"
 ## Where the equations come from
 
 - **`KernelFast.Derived`.** `derive_kernel_fast` derives these from the core library's own
-  list-model lemmas, `(F args).toList = rhs`:
-  - for arrays, `F args = rhs.toArray`;
-  - for strings, `F args = String.ofList rhs`.
+  list-model lemmas, in two families:
+  - from `(F args).toList = rhs`: for arrays, `F args = rhs.toArray`; for strings,
+    `F args = String.ofList rhs`;
+  - from any unconditional equation between an array or string function applied to variables
+    and an expression that uses only lists (plus `toList`, `size`, `length`), oriented toward the
+    list side. This covers queries and folds such as `contains`, `idxOf`, `count`, `foldl`,
+    `all`, `any`, `find?`, `max?` and `sum`.
 
-  On Lean v4.37.0-rc1 that gives 42 equations, covering `map`, `filter`, `filterMap`, `flatMap`,
+  On Lean v4.37.0-rc1 that gives 145 equations, covering `map`, `filter`, `filterMap`, `flatMap`,
   `ofFn`, `range`, `reverse`, `++`, `push`, `pop`, `set!`, `extract`, `zip`, `zipWith`,
-  `takeWhile`, `unzip`, string `map`, `join`, `intercalate`, `push`, `take`, `drop`, and others.
+  `takeWhile`, `unzip`, string `map`, `join`, `intercalate`, the queries above, and others.
   Because the equations are derived, they follow the core library as it changes.
 - **`KernelFast.Pow` and `KernelFast.Log2`.** These provide square-and-multiply for `BitVec.pow`
   and `UIntN.pow`, and a binary-search `log2`, all proved equal to the originals. The recursion
