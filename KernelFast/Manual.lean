@@ -1,4 +1,10 @@
-import KernelFast.Attr
+module
+
+public import KernelFast.Attr
+-- `String.toUpper`'s body is not exposed to modules; `import all` makes it visible here.
+import all Init.Data.String.Modify
+
+@[expose] public section
 
 /-!
 # Hand-written equations
@@ -33,8 +39,10 @@ theorem ByteArray.toList_loop_eq (b : ByteArray) :
   apply Array.toList_inj.mp; simp
 
 /-- To `String.map`, whose derived equation does the rest. -/
-@[kernel_fast] theorem String.toLower_eq_map (s : String) : s.toLower = s.map Char.toLower := rfl
-@[kernel_fast] theorem String.toUpper_eq_map (s : String) : s.toUpper = s.map Char.toUpper := rfl
+@[kernel_fast] theorem String.toLower_eq_map (s : String) : s.toLower = s.map Char.toLower := by
+  unfold String.toLower; rfl
+@[kernel_fast] theorem String.toUpper_eq_map (s : String) : s.toUpper = s.map Char.toUpper := by
+  unfold String.toUpper; rfl
 
 /-- `decide (a = b)` on arrays compares by index, which is quadratic in the kernel; compare the
 lists instead. -/
@@ -54,8 +62,16 @@ namespace KernelFast
 @[kernel_fast] theorem Array.append_eq_hAppend {α : Type _} (a b : Array α) : Array.append a b = a ++ b := rfl
 @[kernel_fast] theorem String.append_eq_hAppend (s t : String) : String.append s t = s ++ t := rfl
 
+/-- A string's UTF-8 bytes, computed from its characters. -/
+@[kernel_fast] theorem String.toByteArray_fast (s : String) : s.toByteArray = s.toList.utf8Encode := by
+  rw [← String.toByteArray_ofList, String.ofList_toList]
+@[kernel_fast] theorem String.toUTF8_fast (s : String) : s.toUTF8 = s.toList.utf8Encode := by
+  rw [String.toUTF8_eq_toByteArray, String.toByteArray_fast]
+
 /-- `Vector.ofFn` builds an `Array.ofFn`; exposing it lets the `Array.ofFn` equation fire. -/
 @[kernel_fast] theorem Vector.ofFn_eq_mk {α : Type _} {n : Nat} (f : Fin n → α) :
     Vector.ofFn f = Vector.mk (Array.ofFn f) Array.size_ofFn := rfl
 
 end KernelFast
+
+end

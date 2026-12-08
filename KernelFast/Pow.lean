@@ -1,5 +1,9 @@
-import KernelFast.Attr
-import KernelFast.Log2
+module
+
+public import KernelFast.Attr
+public import KernelFast.Log2
+
+@[expose] public section
 
 /-!
 # Powers, computable by the kernel
@@ -72,3 +76,5 @@ theorem toNat_pow {w : Nat} (x : BitVec w) (n : Nat) : (x ^ n).toNat = x.toNat ^
   apply UInt64.toBitVec_inj.mp; simp; rw [BitVec.pow_fast]; rfl
 
 end KernelFast
+
+end

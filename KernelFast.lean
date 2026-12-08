@@ -1,10 +1,14 @@
-import KernelFast.Attr
-import KernelFast.Log2
-import KernelFast.Pow
-import KernelFast.Derive
-import KernelFast.Derived
-import KernelFast.Manual
-import KernelFast.Tactic
+module
+
+public import KernelFast.Attr
+public import KernelFast.Log2
+public import KernelFast.Pow
+public import KernelFast.Derive
+public import KernelFast.Derived
+public import KernelFast.Manual
+public import KernelFast.Tactic
+
+@[expose] public section
 
 /-!
 # KernelFast
@@ -17,3 +21,5 @@ Every equation is a theorem, so `decide_fast` trusts nothing beyond the kernel.
 * `KernelFast.Pow`, `KernelFast.Log2`: square-and-multiply and binary-search logarithm.
 * `KernelFast.Manual`: the rest.
 -/
+
+end

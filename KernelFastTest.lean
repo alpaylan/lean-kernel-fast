@@ -1,4 +1,5 @@
 import KernelFastTest.Axioms
 import KernelFastTest.Examples
 import KernelFastTest.EdgeCases
+import KernelFastTest.InModule
 import KernelFastTest.ProofAxioms

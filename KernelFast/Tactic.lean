@@ -1,4 +1,8 @@
-import KernelFast.Attr
+module
+
+public import KernelFast.Attr
+
+@[expose] public section
 
 /-- `decide +kernel`, after rewriting the goal with the `kernel_fast` equations.
 
@@ -9,3 +13,5 @@ macro "decide_fast" : tactic =>
   `(tactic| first
     | ((try simp only [kernel_fast]) <;> decide +kernel)
     | decide +kernel)
+
+end

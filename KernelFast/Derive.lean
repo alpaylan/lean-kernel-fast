@@ -1,5 +1,9 @@
-import Lean
-import KernelFast.Attr
+module
+
+public meta import Lean
+public import KernelFast.Attr
+
+@[expose] public meta section
 
 /-!
 # Deriving kernel-fast equations from list-model lemmas
@@ -35,11 +39,13 @@ namespace KernelFast
 /-- Which list model a lemma's left-hand side goes through. -/
 inductive Model | array | string
 
-/-- `rhs` uses no `Array.*` or `String.*` function except `toList`, `size` and `length`. -/
+/-- `rhs` uses no `Array.*` or `String.*` function except `toList`, `size` and `length`, and no
+`Std.*` constant (such as the `0...n` ranges, which do not reduce in modules). -/
 def listOnly (rhs : Expr) : Bool :=
   rhs.getUsedConstants.all fun c =>
     c ∈ [``Array, ``String, ``Array.toList, ``Array.size, ``String.toList, ``String.length] ||
-      !((`Array).isPrefixOf c || (`String).isPrefixOf c || arrayOrStringInst c)
+      !((`Array).isPrefixOf c || (`String).isPrefixOf c || (`Std).isPrefixOf c ||
+        arrayOrStringInst c)
 where
   /-- Instances such as `instAppendString`: `r ++ s` on strings is a string function too. -/
   arrayOrStringInst (c : Name) : Bool :=
@@ -47,7 +53,7 @@ where
     n.startsWith "inst" && ((n.splitOn "String").length > 1 || (n.splitOn "Array").length > 1)
 
 /-- If `thm : ∀ xs, (F args).toList = rhs` qualifies, the derived statement and its proof. -/
-def derive? (thm : Name) (info : TheoremVal) : MetaM (Option (Expr × Expr)) := do
+def derive? (thm : Name) (info : ConstantVal) : MetaM (Option (Expr × Expr)) := do
   let us := info.levelParams.map mkLevelParam
   forallTelescopeReducing info.type fun xs body => do
     -- unconditional only: no hypotheses
@@ -97,7 +103,7 @@ def simpleArg (e : Expr) : Bool :=
 
 /-- If `thm : ∀ xs, a = b` with one side `F args` (`F` rewritable, simple arguments) and the other
 side list-only, the equation `F args = listSide` and its proof. -/
-def deriveQuery? (thm : Name) (info : TheoremVal) : MetaM (Option (Expr × Expr)) := do
+def deriveQuery? (thm : Name) (info : ConstantVal) : MetaM (Option (Expr × Expr)) := do
   if (thm.toString.splitOn "_simp_").length > 1 || (thm.toString.splitOn "_cbv_").length > 1 then
     return none
   let us := info.levelParams.map mkLevelParam
@@ -121,7 +127,12 @@ elab "derive_kernel_fast" : command => do
   let env ← getEnv
   let mut added : Nat := 0
   for (n, ci) in env.constants.toList do
-    let .thmInfo info := ci | continue
+    -- In a `module`, imported theorems are visible only as their statements (`axiomInfo`).
+    -- Either way only the statement is used; the derived proof refers to the lemma by name.
+    let info ← match ci with
+      | .thmInfo v => pure v.toConstantVal
+      | .axiomInfo v => if v.isUnsafe then continue else pure v.toConstantVal
+      | _ => continue
     unless (`Array).isPrefixOf n || (`String).isPrefixOf n || (`List).isPrefixOf n do continue
     if n.isInternalDetail then continue
     let derived ← liftTermElabM (try derive? n info catch _ => pure none)
@@ -138,3 +149,5 @@ elab "derive_kernel_fast" : command => do
   logInfo m!"derive_kernel_fast: {added} equations"
 
 end KernelFast
+
+end

@@ -19,7 +19,7 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
   ordinary proof term, the rewrite followed by `decide`, and the kernel checks all of it. There is
   no `native_decide`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
 - **Checked three ways in CI.**
-  - `KernelFastTest.Axioms` checks that each equation (161 on v4.37.0-rc1) depends only on `propext`,
+  - `KernelFastTest.Axioms` checks that each equation (162 on v4.37.0-rc1) depends only on `propext`,
     `Classical.choice` and `Quot.sound`.
   - `KernelFastTest.ProofAxioms` does the same for every proof `decide_fast` produces in the
     tests.
@@ -36,14 +36,38 @@ example : "HeLLo λ".toLower = "hello λ" := by decide_fast
 
 CI builds and tests it on Lean v4.29.0, v4.32.0, v4.33.0, v4.34.1, v4.35.0, v4.36.0 and
 v4.37.0-rc1. The derived equations depend on the core library, so their number varies by
-version (124 on v4.29.0, 142 on v4.37.0-rc1). To use it, add the package as a dependency:
+version (123 on v4.29.0, 141 on v4.37.0-rc1). To use it, add the package as a dependency:
 
 ```toml
 [[require]]
 name = "kernelFast"
 git = "https://github.com/alpaylan/lean-kernel-fast"
-rev = "v0.0.1"
+rev = "v0.0.2"
 ```
+
+The package is written as Lean modules, so it can be imported from both `module` files and
+ordinary files:
+
+```lean
+module
+import KernelFast   -- `public import` to re-export it
+
+theorem roundConstants_ok : RC = Vector.ofFn roundConstant := by decide_fast
+```
+
+## In `module` files
+
+In a `module`, the kernel sees only the definitions that core marks `@[expose]`. On some
+toolchains that makes plain `decide +kernel` fail outright, not just run slowly, on goals such as:
+
+| Goal mentions | `decide +kernel` gets stuck in a module on |
+|---|---|
+| `Array.ofFn`, `Vector.ofFn` | v4.34.1 and earlier |
+| `String.toUTF8` | v4.35.0 and earlier |
+| `String.toUpper`, `String.toLower` | every tested version, v4.29.0 to v4.37.0-rc1 |
+
+`decide_fast` rewrites these to definitions the kernel can see, and proves them on every
+supported toolchain (`KernelFastTest/InModule.lean`).
 
 ## Example: the lean4#16865 lookup table
 
@@ -113,7 +137,9 @@ unfolded first (`unfold table`), or nothing is rewritten and `decide_fast` behav
   - array equality, rewritten to list equality;
   - function-form calls (`UInt64.pow x n`, `BitVec.pow`, `Array.append`, `String.append`),
     rewritten to the `^` and `++` forms the other equations are stated for;
-  - `Vector.ofFn`, rewritten to the `Array.ofFn` it is built from.
+  - `Vector.ofFn`, rewritten to the `Array.ofFn` it is built from;
+  - `String.toUTF8` and `String.toByteArray`, rewritten to the UTF-8 encoding of the
+    character list.
 
 ## Limits
 

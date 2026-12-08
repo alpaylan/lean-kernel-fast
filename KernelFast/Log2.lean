@@ -1,4 +1,8 @@
-import KernelFast.Attr
+module
+
+public import KernelFast.Attr
+
+@[expose] public section
 
 /-!
 # Binary logarithm, computable by the kernel
@@ -67,3 +71,5 @@ theorem log2_eq (n : Nat) : log2 n = Nat.log2 n := by
 @[kernel_fast] theorem Nat.log2_fast (n : Nat) : Nat.log2 n = log2 n := (log2_eq n).symm
 
 end KernelFast
+
+end
